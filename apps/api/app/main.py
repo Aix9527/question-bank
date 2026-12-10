@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,6 +35,8 @@ _RUNTIME_BOOTSTRAP_ENVS = frozenset(
     }
 )
 
+logger = logging.getLogger(__name__)
+
 
 def _normalize_app_env(value: str | None) -> str:
     return (value or "development").strip().lower()
@@ -61,6 +64,17 @@ def _validate_runtime_database(*, app_env: str, dialect_name: str) -> None:
         )
 
 
+def _warn_if_admin_unprotected(*, app_env: str, auth_required: bool, admin_token: str | None) -> None:
+    """Visitor mode without an admin token leaves /api/admin open to anyone."""
+    if _normalize_app_env(app_env) in _RUNTIME_BOOTSTRAP_ENVS:
+        return
+    if not auth_required and not admin_token:
+        logger.warning(
+            "SECURITY: QUESTION_BANK_AUTH_REQUIRED is off and QUESTION_BANK_ADMIN_TOKEN is empty; "
+            "admin API routes are reachable without credentials. Set QUESTION_BANK_ADMIN_TOKEN."
+        )
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     engine = build_engine()
@@ -74,6 +88,11 @@ def create_app() -> FastAPI:
         _validate_runtime_database(
             app_env=app_env,
             dialect_name=dialect_name,
+        )
+        _warn_if_admin_unprotected(
+            app_env=app_env,
+            auth_required=settings.auth_required,
+            admin_token=settings.admin_token,
         )
 
         if _runtime_bootstrap_enabled(

@@ -42,8 +42,8 @@ def get_settings() -> Settings:
         supabase_storage_bucket=os.getenv('SUPABASE_STORAGE_BUCKET', 'question-bank').strip(),
         admin_token=os.getenv('QUESTION_BANK_ADMIN_TOKEN') or None,
         cors_origins=_cors_origins(),
-        # 登录界面已移除：始终以本地访客用户运行，不再要求登录。
-        auth_required=False,
+        # 默认免登录（本地访客模式，与当前前端一致）；设置 QUESTION_BANK_AUTH_REQUIRED=true 可重新启用登录鉴权。
+        auth_required=os.getenv('QUESTION_BANK_AUTH_REQUIRED', 'false').strip().lower() in {'1', 'true', 'yes', 'on'},
         auth_session_hours=int(os.getenv('QUESTION_BANK_AUTH_SESSION_HOURS', '168')),
         bootstrap_admin_username=os.getenv('QUESTION_BANK_BOOTSTRAP_ADMIN_USERNAME') or None,
         bootstrap_admin_password=os.getenv('QUESTION_BANK_BOOTSTRAP_ADMIN_PASSWORD') or None,
